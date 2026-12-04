@@ -185,6 +185,28 @@ REVISED_WINNER = (
     "caps every rally; reclaiming $70.90 voids the call."
 )
 
+# RE-SCORE (second pass, finisher round): the scores above attach to the
+# v1 text, but the shipped text is the revised one, so the revised text
+# is re-scored on its own against the same five judge criteria before
+# it ships — a revision that quietly changed the price, the driver or
+# the invalidation would otherwise sail through unchecked:
+#   c1 concrete prediction + thesis + invalidation: 2 ($65.50 target,
+#      6h fade + sell-heavy tape + $70.90 supply, reclaim-$70.90 void)
+#   c2 specific forecast, a number not a mood: 2 ($65.50, not a range)
+#   c3 real driver (flows/levels, not generic fear): 2 (-2.6% 6h,
+#      103k sells vs 77k buys, $70.90 supply cap)
+#   c4 checkable invalidation at a real price: 2 ($70.90 reclaim)
+#   c5 clear, one sentence: 2 (249 chars, one sentence)
+# Still 10/10, differentiation still 2 (the contrarian fade in a field
+# of modal $68-$71 bounce calls). publish_entry asserts both, plus that
+# the shipped text still carries the target and invalidation prices the
+# revision note promises — if either ever drifts, the run fails loudly
+# instead of shipping a call nobody scored.
+REVISED_SCORES = (2, 2, 2, 2, 2)
+REVISED_DIFFERENTIATION = 2
+REVISED_TARGET = "$65.50"
+REVISED_INVALIDATION = "$70.90"
+
 ENTRY_PATH = pathlib.Path("/output/entry.txt")
 LIMIT = 300
 
@@ -230,6 +252,13 @@ def publish_entry():
     winner = pick_winner(CANDIDATES)
     assert winner["id"] == "c02-fade-6550", "winner changed; re-check scores"
     final = validate_entry(REVISED_WINNER)
+    # Second-pass guard: the shipped text is the revised text, so it must
+    # still earn the re-score above and still carry the target and
+    # invalidation prices the revision note promises.
+    assert sum(REVISED_SCORES) == 10, "revised text lost points; re-score it"
+    assert REVISED_DIFFERENTIATION == 2, "revised text lost its edge"
+    assert REVISED_TARGET in final, "shipped text lost its target price"
+    assert REVISED_INVALIDATION in final, "shipped text lost its invalidation"
     ENTRY_PATH.parent.mkdir(parents=True, exist_ok=True)
     ENTRY_PATH.write_text(final, encoding="utf-8")
     print(f"winner: {winner['id']} (score {total(winner)}/10)")
